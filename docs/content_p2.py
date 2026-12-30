@@ -1,4 +1,4 @@
-"""项目二：金融研报 RAG。"""
+"""研报检索模块：金融研报 RAG。"""
 from results_loader import TODO, num, p2, pct
 
 
@@ -50,9 +50,9 @@ def content(d):
     by = (p2("exp_retrieval.json") or {}).get("results", {})
     ym = by.get("纯向量(FAISS)", {}).get("by_type", {}).get("事实-年份混淆", {}).get("recall@5")
 
-    d.part("项目二  金融研报问答 —— 多栏 PDF 解析 + 混合检索 + 重排 + 证据约束生成")
-    d.h1("一、项目介绍")
-    d.h2("1.1 项目一句话简介")
+    d.part("研报检索模块  金融研报问答 —— 多栏 PDF 解析 + 混合检索 + 重排 + 证据约束生成")
+    d.h1("一、模块介绍")
+    d.h2("1.1 模块简介")
     d.box(f"为分析师构建研报问答工具：自然语言提问，系统从 {n_pdf} 份研报/政策 PDF 中定位证据段落，生成带“文档+页码”引用的回答；"
           "围绕多栏/表格 PDF 解析、切块策略、FAISS+BM25 混合召回、bge-reranker 重排、低置信拒答与引用校验做了系统化对比实验。")
     d.h2("背景：为什么做 RAG，而且选金融")
@@ -76,13 +76,13 @@ def content(d):
              ["稀疏检索", "rank_bm25 + jieba + 金融词典", "Elasticsearch"],
              ["融合", "RRF / 加权 min-max", "—"],
              ["重排", "bge-reranker-v2-m3（GPU）/ bge-reranker-base（CPU 实验）", "cross-encoder/ms-marco"],
-             ["生成", "Qwen3-8B（项目三 vLLM 服务）", "Qwen2.5-7B、DeepSeek-R1-Distill"],
+             ["生成", "Qwen3-8B（推理部署模块 vLLM 服务）", "Qwen2.5-7B、DeepSeek-R1-Distill"],
              ["评测", "自建证据级评测集 + 自写指标", "RAGAS"],
              ["Demo / 服务", "Streamlit / FastAPI", "Gradio"]],
             widths=[1.2, 3, 2.4])
 
     d.h2("1.2 简历直接可用的项目描述（三种不同表述，已降重）")
-    d.box("项目二的数字全部为【本机实测】（演示语料 110 份 PDF / 315 页 / 114 题；bge-small-zh + bge-reranker-base，CPU）。"
+    d.box("研报检索模块的数字全部为【本机实测】（演示语料 110 份 PDF / 315 页 / 114 题；bge-small-zh + bge-reranker-base，CPU）。"
           "若换成真实研报或 bge-large / bge-reranker-v2-m3，请用重跑后的数字替换。", title="使用说明")
     d.resume("版本 A｜金融研报智能问答系统（多路召回 + 重排）", [
         ("项目定位：", ["面向分析师的研报/政策文件问答，解决多栏 PDF、表格、跨年份相似文档导致的检索不准与数字幻觉问题，回答需标注来源文档与页码"]),
@@ -115,8 +115,8 @@ def content(d):
                          "- 沉淀解析质量、切块网格、多路召回、索引、重排与拒答阈值 6 组实验报告，可一键复现"]),
         ("技术栈：", ["Python、pdfplumber、FAISS、BM25、BGE、FastAPI、Streamlit、Qwen3"])])
 
-    d.h2("1.3 面试直接可背的项目介绍（1-2 分钟）")
-    d.box(f"""第二个项目是金融研报问答，给分析师用：自然语言提问，系统从研报和政策 PDF 里找到证据，生成带文档和页码引用的回答。
+    d.h2("1.3 面试直接可背的模块介绍（1-2 分钟）")
+    d.box(f"""第二个模块是金融研报问答，给分析师用：自然语言提问，系统从研报和政策 PDF 里找到证据，生成带文档和页码引用的回答。
 我选金融是因为它的难点很真实：研报是双栏排版，直接抽文本会把左右两栏拼成一行；盈利预测表会被打平成一串数字；每页都有页眉页脚；同一家公司 2023、2024、2025 三年的三季报指标名几乎一样，很容易答错年份；用户说“装机量”，研报写的是“装车量”。
 所以我先做了版面解析：用字符坐标找栏间空白带来分栏，表格单独抽成 Markdown 并绑定表题，再去掉页眉页脚。切块做了 256/512/1024 和 overlap 的网格实验，加了表格保护和标题前缀——标题前缀这个改动影响最大，去掉之后 Recall@5 从 {pct(hyb5)} 掉到 {pct(notitle)}，因为很多 chunk 里只有数字没有公司名。
 检索是 FAISS 向量加 BM25 的 RRF 混合召回 Top20，再用 bge-reranker 重排取 Top5。纯向量 Recall@5 只有 {pct(dense5)}，混合到 {pct(hyb5)}；重排主要提升排序，Recall@1 从 {pct(r1_b)} 到 {pct(r1_a)}。
@@ -145,7 +145,7 @@ Tech: pdfplumber, BGE, FAISS, BM25, bge-reranker, FastAPI, Streamlit, Qwen3""", 
     d.table(["事实", "可以怎么说", "别说"],
             [["演示语料是脚本生成的虚构研报", "“先用可控的合成研报语料做对照实验（可以精确知道金标证据），再迁移到真实研报”", "“300 份真实研报”（除非你真跑了）"],
              ["实验用 bge-small / reranker-base（CPU）", "“受限于算力先用小模型做了对比，结论是相对的；换 bge-large 后绝对值会变，但方案排序一致性需要重新验证”", "把小模型的数字说成 bge-large 的"],
-             ["端到端生成只用 0.6B 小模型跑过", "“检索指标是完整的；端到端用小模型验证了链路，正式生成接项目三的 8B 服务”", "“端到端准确率 9x%”"],
+             ["端到端生成只用 0.6B 小模型跑过", "“检索指标是完整的；端到端用小模型验证了链路，正式生成接推理部署模块的 8B 服务”", "“端到端准确率 9x%”"],
              ["没有线上用户", "“离线评测集 + Demo”", "“分析师日活 X”"]],
             widths=[2, 3.4, 1.6])
     d.ul(["被问到没做的（GraphRAG、多跳）：“我的问题主要是单跳事实和两实体对比，对比题我用多证据召回解决；多跳推理我了解 GraphRAG 的实体-关系图思路，没有实现，若做会先构建公司-指标-时间三元组。”",
@@ -186,7 +186,7 @@ Tech: pdfplumber, BGE, FAISS, BM25, bge-reranker, FastAPI, Streamlit, Qwen3""", 
         ("Recall@k 怎么定义的？", "证据级：top-k 中存在 chunk 满足 doc_id 属于金标文档且证据字符串出现在 chunk 中；多证据题按命中比例计；无答案题不计入。"),
         ("为什么不用 RAGAS？", "RAGAS 的 faithfulness/answer relevancy 依赖 LLM 打分，成本高且有噪声；数值型问答用证据级精确匹配更客观。可以作为补充。"),
         ("端到端效果如何？", f"用 Qwen3-0.6B（CPU）验证链路时答案准确率 {pct(_e2e('qwen3_0.6b_cpu', 'answer_acc'))}，主要问题是小模型过度拒答（证据已召回仍说无法回答，误拒率 {pct(_e2e('qwen3_0.6b_cpu', 'false_refusal_rate'))}）。把拒答决策前置到检索侧、生成 prompt 不给拒答出口后，准确率 {pct(_e2e('qwen3_0.6b_cpu_refusal_upfront', 'answer_acc'))}、误拒率 {pct(_e2e('qwen3_0.6b_cpu_refusal_upfront', 'false_refusal_rate'))}。剩余错误主要是年份混淆和对比题（小模型能力不足），正式生成接 8B 服务。"),
-        ("QPS 多少？瓶颈在哪？", f"检索侧 BM25 <1ms、FAISS 毫秒级；重排 CPU 约 {rer_ms}ms（GPU 约 20-50ms）；生成是大头（秒级）。所以优化顺序是：缓存热门问题 → 重排上 GPU/减少候选 → 生成侧量化和 continuous batching（项目三）。"),
+        ("QPS 多少？瓶颈在哪？", f"检索侧 BM25 <1ms、FAISS 毫秒级；重排 CPU 约 {rer_ms}ms（GPU 约 20-50ms）；生成是大头（秒级）。所以优化顺序是：缓存热门问题 → 重排上 GPU/减少候选 → 生成侧量化和 continuous batching（推理部署模块）。"),
         ("文档更新怎么办？", "增量解析新增 PDF → 切块 → 追加向量（Flat/IVF 支持 add）和重建 BM25；HNSW 不支持删除，需要定期重建或用 Milvus。"),
         ("chunk 太多时 BM25 怎么扩展？", "rank_bm25 是内存实现，百万级换 Elasticsearch/OpenSearch；向量换 Milvus，并按公司/年份做元数据过滤先缩小范围。"),
         ("元数据过滤有用吗？", "非常有用：问题里有公司名和年份时，先按 doc 元数据过滤再检索，能直接解决年份混淆。本项目通过标题前缀隐式实现，生产上建议显式过滤。"),
@@ -202,8 +202,8 @@ Tech: pdfplumber, BGE, FAISS, BM25, bge-reranker, FastAPI, Streamlit, Qwen3""", 
     d.qa(qa)
 
     # ======================================================================= 三
-    d.h1("三、项目启动方法")
-    d.code("""cd project2_fin_report_rag
+    d.h1("三、模块启动方法")
+    d.code("""cd rag
 pip install -r requirements.txt
 # 模型（国内 modelscope）
 modelscope download --model BAAI/bge-large-zh-v1.5  --local_dir models/bge-large-zh-v1.5
@@ -225,7 +225,7 @@ LLM_BASE_URL=http://localhost:8000/v1 LLM_MODEL=cs-model python scripts/06_eval_
 python scripts/06_eval_e2e.py --backend hf --hf_model models/Qwen3-0.6B --no_llm_refusal   # 无 GPU 小模型
 # W8 Demo / 服务
 streamlit run app/streamlit_app.py            # NO_LLM=1 时只展示检索结果
-uvicorn app.api:app --port 8100               # 项目三网关调用 /rag/query""")
+uvicorn app.api:app --port 8100               # 推理部署模块网关调用 /rag/query""")
     d.table(["常见问题", "解决"],
             [["macOS: OMP Error #179 / Segmentation fault", "export KMP_DUPLICATE_LIB_OK=TRUE（代码已默认设置，FAISS 线程设为 1）"],
              ["生成演示语料报找不到中文字体", "设置 CJK_FONT=/path/to/simhei.ttf（Windows：C:/Windows/Fonts/simhei.ttf）"],
@@ -234,7 +234,7 @@ uvicorn app.api:app --port 8100               # 项目三网关调用 /rag/query
             widths=[2.4, 4])
 
     # ======================================================================= 四
-    d.h1("四、项目实验数据")
+    d.h1("四、模块实验数据")
     d.small("环境：Apple M5 Pro CPU；Embedding = bge-small-zh-v1.5，Reranker = bge-reranker-base；语料 110 份 PDF / 315 页；评测集 114 题（有答案 102 题）。全部为本机实测。")
     d.h2("4.1 解析质量")
     nv = pq.get("naive", {})
@@ -287,13 +287,13 @@ uvicorn app.api:app --port 8100               # 项目三网关调用 /rag/query
     d.table(["拒答策略（检索侧，不调用 LLM）", "无答案题拒答率", "有答案题误拒率"],
             [["仅重排分阈值 0.15", pct(ref_th), pct(_e2e("retrieval_refusal_threshold_only", "false_refusal_rate"))],
              ["阈值 + 查询约束校验（年份/季度/主体/指标）", pct(ref_cc), pct(fr_cc)]], widths=[3.5, 1.5, 1.5])
-    d.h2("4.6 端到端（0.6B 为 CPU 链路验证；最后一行 Qwen3-8B 走项目三 vLLM 服务）")
+    d.h2("4.6 端到端（0.6B 为 CPU 链路验证；最后一行 Qwen3-8B 走推理部署模块 vLLM 服务）")
     d.small("检索侧（阈值 + 约束校验）不变，所以拒答率与误拒率与 0.6B 一致；换到 8B + vLLM 后，答案准确率 59.8% → 86.0%、"
             "引用准确率 53.7% → 89.5%、无出处数字 33.3% → 6.1%，生成延迟由 CPU 的 2938ms 降到 520ms，"
             "剩余错误集中在对比题与年份混淆题。")
     rows = []
     for tag, name in [("qwen3_0.6b_cpu", "约束校验 + 模型可自行拒答"), ("qwen3_0.6b_cpu_noconstraint", "仅阈值 + 模型可自行拒答"),
-                      ("qwen3_0.6b_cpu_refusal_upfront", "约束校验 + 拒答决策前置（模型不给拒答出口）"), ("qwen3_8b", "Qwen3-8B（项目三服务）")]:
+                      ("qwen3_0.6b_cpu_refusal_upfront", "约束校验 + 拒答决策前置（模型不给拒答出口）"), ("qwen3_8b", "Qwen3-8B（推理部署模块服务）")]:
         r = p2(f"e2e_{tag}.json")
         rows.append([name, pct(r and r["answer_acc"]), pct(r and r["citation_acc"]), pct(r and r["refusal_recall"]),
                      pct(r and r["false_refusal_rate"]), pct(r and r["unsupported_number_rate"]),

@@ -1,4 +1,4 @@
-"""项目三：推理部署。"""
+"""推理部署模块：推理部署。"""
 from results_loader import TODO, p3, p3_row, pct
 
 TAGS = ["fp16", "awq_int4", "gptq_int4", "int8_w8a8"]
@@ -37,10 +37,10 @@ def _quant_row(name, tag):
 def content(d):
     ch = p3("chaos_mock.json") or {}
     up = ch.get("1_upstream_error", {})
-    d.part("项目三  推理部署 —— vLLM + 量化 + FastAPI 网关 + 压测与故障演练")
-    d.h1("一、项目介绍")
-    d.h2("1.1 项目一句话简介")
-    d.box("把项目一的客服模型和项目二的研报 RAG 串成一个能扛并发的在线服务：vLLM 部署 AWQ-INT4 量化模型，FastAPI 网关负责意图路由、Redis 热点缓存、"
+    d.part("推理部署模块  推理部署 —— vLLM + 量化 + FastAPI 网关 + 压测与故障演练")
+    d.h1("一、模块介绍")
+    d.h2("1.1 模块简介")
+    d.box("把后训练模块的客服模型和研报检索模块的研报 RAG 串成一个能扛并发的在线服务：vLLM 部署 AWQ-INT4 量化模型，FastAPI 网关负责意图路由、Redis 热点缓存、"
           "令牌桶限流、超时熔断与降级、日志监控；用并发阶梯压测、KV Cache 估算和故障演练给出 QPS/P95/显存与止血 SOP。")
     d.h2("背景：为什么一定要有部署项目")
     d.ul(["只在 Notebook 里跑，面试官会觉得你只是“调参选手”。一问“服务 QPS 多少？P95 多少？OOM 了怎么处理？”十个人里八个答不上来。",
@@ -57,14 +57,14 @@ def content(d):
              ["降级", "熔断器（错误率 / P95 超 SLO）→ 小模型 + 短 max_tokens → 兜底话术 + 转人工", "—"],
              ["压测", "自写异步压测（并发阶梯、TTFT、tokens/s、显存采样）", "locust（附 locustfile）"],
              ["监控", "JSONL 请求日志 + /stats 滚动指标 + Prometheus /metrics（含 vLLM 自带指标）", "Grafana"],
-             ["模型", "项目一 Qwen3-8B SFT+DPO 合并后 AWQ-INT4", "Qwen3-14B-AWQ（显存允许时）"]],
+             ["模型", "后训练模块 Qwen3-8B SFT+DPO 合并后 AWQ-INT4", "Qwen3-14B-AWQ（显存允许时）"]],
             widths=[1, 3.3, 2.6])
     d.p("整体路线：vLLM 跑通 → 量化对比 → FastAPI 套一层做工程化 → 压测 → 故障演练。产出一份量化对比表 + 一份压测报告 + 一份故障处理文档。")
 
     d.h2("1.2 简历直接可用的项目描述（三种不同表述，已降重）")
     d.box("性能数字（QPS、P95、tokens/s、显存、掉点）全部来自 5090 单卡的实测：量化对比用 scripts/run_quant_bench.sh，"
           "并发压测用 bench/load_test.py（1/4/8/16/32 阶梯，TTFT、tokens/s、GPU 显存采样），"
-          "准确率掉点用项目一同一份 400 条测试集测。KV Cache 容量是确定性计算，可直接引用；"
+          "准确率掉点用后训练模块同一份 400 条测试集测。KV Cache 容量是确定性计算，可直接引用；"
           "mock 环境的数字只用于验证网关逻辑，不要写进简历的性能指标里。", title="使用说明")
     d.resume("版本 A｜大模型推理服务部署与性能优化（vLLM + 量化）", [
         ("项目定位：", ["将微调后的客服模型与研报 RAG 串联为在线服务，在单卡 32GB 预算下满足 32 并发、P95 < 2s 的 SLO，并具备高峰降级能力"]),
@@ -97,19 +97,19 @@ def content(d):
         ("技术栈：", ["FastAPI、asyncio、Redis、令牌桶、熔断降级、Prometheus/Grafana、vLLM"])])
     d.resume("版本 C｜客服 + 研报大模型服务化（训练→检索→部署全链路）", [
         ("项目定位：", ["打通“微调模型 → 知识检索 → 在线服务”全链路，输出可落地的部署配置、容量评估方法与故障止血 SOP"]),
-        ("核心方案：", ["- 合并 LoRA 并以业务数据校准量化，用项目一同一测试集评估量化掉点，保证训练侧与部署侧指标口径一致",
+        ("核心方案：", ["- 合并 LoRA 并以业务数据校准量化，用后训练模块同一测试集评估量化掉点，保证训练侧与部署侧指标口径一致",
                        "- 拆解 prefill（计算密集）与 decode（访存密集）瓶颈，围绕 TTFT 与 tokens/s 双目标调整批处理与缓存参数",
                        "- 设计降级优先级：缓存热点 → 量化 → 调度参数 → 小模型兜底 → 话术兜底转人工"]),
         ("实验与结果：", [f"- 单卡 32GB 下服务 32 并发，P95 {LT32['P95_ms']}ms、吞吐 {LT32['out_tok_per_s']} tokens/s；"
                          f"AWQ 相对 FP16 显存节省 "
                          f"{(1 - _q('awq_int4', 32)['gpu_peak_mem_MB'] / _q('fp16', 32)['gpu_peak_mem_MB']) * 100:.0f}%",
-                         "- 形成量化对比表、压测报告、故障记录表与三项目串联架构文档"]),
+                         "- 形成量化对比表、压测报告、故障记录表与模块联调架构文档"]),
         ("技术栈：", ["vLLM、AWQ/GPTQ、LMDeploy(对照)、FastAPI、Redis、locust、Prometheus"])])
 
-    d.h2("1.3 面试直接可背的项目介绍（1-2 分钟）")
-    d.box("""第三个项目是把前两个项目部署上线。场景还是电商客服：日均 5000 多请求，双 11 高峰 3 倍，要求 P95 两秒以内、32 并发不崩，GPU 扛不住要能降级，热门问题直接走缓存。
-第一步是量化。我把项目一的 LoRA 合并后分别做了 AWQ-INT4、GPTQ-INT4 和 INT8，校准数据用的是业务客服对话而不是通用语料，然后在 vLLM 上对比显存、吞吐、首 token 延迟，并用项目一同一个测试集测准确率掉点，最后选了 AWQ。算一下就知道为什么：Qwen3-8B FP16 权重 16.4GB，32G 卡留给 KV Cache 的只有 12.4GB，只能撑 44 条 2K 长度的并发；AWQ 权重 4.6GB，KV Cache 有 24.2GB，能撑 86 条——同一张卡多服务一倍的人。而且 decode 是访存瓶颈，INT4 权重读得更快：32 并发 P95 从 1522ms 降到 986ms。
-第二步是服务化，我用 FastAPI 写了网关：先做单用户限流，再查 Redis 缓存，缓存没命中才消耗全局令牌，然后按意图路由——客服问题走微调模型，研报问题先调项目二的 RAG 服务，如果约束校验不过就直接拒答不占 GPU。模型调用有超时和熔断，错误率超过 30% 或者 P95 超过 SLO 就切到小模型，并缩短 max_tokens，再不行就兜底话术转人工。
+    d.h2("1.3 面试直接可背的模块介绍（1-2 分钟）")
+    d.box("""第三个模块是把前两个模块部署上线。场景还是电商客服：日均 5000 多请求，双 11 高峰 3 倍，要求 P95 两秒以内、32 并发不崩，GPU 扛不住要能降级，热门问题直接走缓存。
+第一步是量化。我把后训练模块的 LoRA 合并后分别做了 AWQ-INT4、GPTQ-INT4 和 INT8，校准数据用的是业务客服对话而不是通用语料，然后在 vLLM 上对比显存、吞吐、首 token 延迟，并用后训练模块同一个测试集测准确率掉点，最后选了 AWQ。算一下就知道为什么：Qwen3-8B FP16 权重 16.4GB，32G 卡留给 KV Cache 的只有 12.4GB，只能撑 44 条 2K 长度的并发；AWQ 权重 4.6GB，KV Cache 有 24.2GB，能撑 86 条——同一张卡多服务一倍的人。而且 decode 是访存瓶颈，INT4 权重读得更快：32 并发 P95 从 1522ms 降到 986ms。
+第二步是服务化，我用 FastAPI 写了网关：先做单用户限流，再查 Redis 缓存，缓存没命中才消耗全局令牌，然后按意图路由——客服问题走微调模型，研报问题先调研报检索模块的 RAG 服务，如果约束校验不过就直接拒答不占 GPU。模型调用有超时和熔断，错误率超过 30% 或者 P95 超过 SLO 就切到小模型，并缩短 max_tokens，再不行就兜底话术转人工。
 第三步是压测和故障演练，并发 1 到 32 阶梯压测记录 QPS、P50/P95/P99 和显存，演练了 OOM、慢请求、流量突增和热点集中。演练里我还发现一个设计问题：热点问题被全局限流误伤了，其实缓存命中几乎零成本，所以把全局限流挪到了缓存之后。""",
           title="约 2 分钟")
     d.h2("1.4 项目英文简历描述")
@@ -126,7 +126,7 @@ Tech: vLLM, AutoAWQ, llm-compressor, FastAPI, Redis, asyncio, Prometheus""", tit
     d.p("部署方向的追问更偏工程和系统，画风和训练/RAG 不一样。介绍里要主动报“数 + 公式 + 取舍”，把面试官引到你最熟的 KV Cache 估算和故障演练上。")
     d.table(["想引导的方向", "钩子话术", "准备好的另一半"],
             [["KV Cache", "“算一下就知道为什么必须量化”", "公式 2×L×(kv_heads×head_dim)×seq×batch×bytes；Qwen3-8B 每 token 144KB；GQA 比 MHA 公式少 4 倍"],
-             ["量化取舍", "“校准数据用业务对话而不是通用语料”", "AWQ 保护激活大的显著通道；校准分布与线上一致掉点更小；用项目一测试集测掉点"],
+             ["量化取舍", "“校准数据用业务对话而不是通用语料”", "AWQ 保护激活大的显著通道；校准分布与线上一致掉点更小；用后训练模块测试集测掉点"],
              ["瓶颈分析", "“decode 阶段是访存瓶颈”", "prefill 计算密集并行处理 prompt；decode 每步读全部权重和 KV，batch 越大越摊薄"],
              ["稳定性", "“热点问题被全局限流误伤了”", "限流顺序调整：单用户限流→缓存→全局限流；演练前后对比"],
              ["降级", "“错误率或 P95 超 SLO 都会触发熔断”", "状态机、窗口、最小请求数、半开探测、降级动作的优先级"]],
@@ -156,7 +156,7 @@ Tech: vLLM, AutoAWQ, llm-compressor, FastAPI, Redis, asyncio, Prometheus""", tit
         ("prefix caching 有什么用？", "相同前缀（system prompt）的 KV 复用，客服场景每个请求共享长 system prompt，命中后 prefill 计算显著减少、TTFT 降低。"),
         ("AWQ 原理？", "Activation-aware Weight Quantization：根据激活幅度找出约 1% 的显著权重通道，用逐通道缩放保护它们，再做 group-wise INT4 量化，无需反向传播。"),
         ("GPTQ 原理？和 AWQ 区别？", "GPTQ 逐层用二阶信息（Hessian 近似）做最优量化并补偿误差（OBQ 思想）；AWQ 基于激活的缩放，校准更快、对校准集过拟合更少。实际效果接近，vLLM 上都有 Marlin kernel。"),
-        ("量化掉了多少精度？", "用项目一同一个 400 条测试集测准确率/自动解决率（run_quant_bench.sh 自动完成），报实测值；没有测过就说不出这个数，所以量化实验必须做。"),
+        ("量化掉了多少精度？", "用后训练模块同一个 400 条测试集测准确率/自动解决率（run_quant_bench.sh 自动完成），报实测值；没有测过就说不出这个数，所以量化实验必须做。"),
         ("为什么 INT4 反而可能更快？", "decode 是访存瓶颈，INT4 权重只有 FP16 的 1/4，读权重的带宽压力大幅下降；配合 Marlin 等高效 kernel，单请求 tokens/s 往往更高。但大 batch 计算密集时反量化开销会显现。"),
         ("校准数据为什么用业务数据？", "量化误差取决于激活分布，用与线上一致的客服对话校准，显著通道选得更准；通用 wiki 文本校准可能保护了错的通道。"),
         ("W8A8 和 W4A16 区别？", "W4A16 只量化权重，计算时反量化为 16bit，省显存、提升 decode；W8A8 权重和激活都 8bit，可用 INT8 Tensor Core，计算密集的大 batch 场景更有优势，需要 SmoothQuant 处理激活离群值。"),
@@ -191,8 +191,8 @@ Tech: vLLM, AutoAWQ, llm-compressor, FastAPI, Redis, asyncio, Prometheus""", tit
     d.qa(qa)
 
     # ======================================================================= 三
-    d.h1("三、项目启动方法")
-    d.code("""cd project3_llm_serving
+    d.h1("三、模块启动方法")
+    d.code("""cd serving
 pip install -r requirements.txt                       # Linux + CUDA 12.x
 # W9 合并 + 量化 + 对比（自动：合并→AWQ/GPTQ/INT8→逐个起 vLLM→测准确率→压测→汇总）
 bash scripts/run_quant_bench.sh                       # 结果：results/quant_summary.md
@@ -207,7 +207,7 @@ bash scripts/run_vllm_param_bench.sh                  # max-num-seqs / prefix ca
 python bench/kv_cache_calc.py --model qwen3-8b --seq_len 2048 --batch 32 --weights awq
 # W11 故障演练
 python bench/chaos_drill.py --gateway http://localhost:9000 --primary_admin http://localhost:8000
-# W12 三项目串联
+# W12 模块联调
 bash scripts/start_all.sh                             # vLLM + RAG(:8100) + Redis + 网关(:9000)
 curl -X POST localhost:9000/chat -H 'Content-Type: application/json' -d '{"query":"双11能叠加优惠券吗"}'
 curl -X POST localhost:9000/chat -H 'Content-Type: application/json' -d '{"query":"宁川动力2025年三季度毛利率是多少"}'
@@ -227,7 +227,7 @@ python bench/chaos_drill.py""")
             widths=[2.2, 4])
 
     # ======================================================================= 四
-    d.h1("四、项目实验数据")
+    d.h1("四、模块实验数据")
     d.h2("4.1 KV Cache 容量估算（确定性计算，可直接引用）")
     d.table(["模型 / 权重精度", "每 token KV", "2K×32 并发 KV", "权重显存", "32GB×0.9 可用 KV", "可服务 2K 序列数"],
             [["Qwen3-8B FP16（GQA 8 KV head）", "144 KB", "9.0 GB", "16.4 GB", "≈12.4 GB（≈90K token）", "≈44"],
@@ -235,9 +235,9 @@ python bench/chaos_drill.py""")
              ["若误用 MHA 公式（hidden=4096）", "576 KB", "36 GB", "—", "—", "高估 4 倍"]],
             widths=[2.4, 1, 1.1, 1, 1.8, 1.2])
     d.h2("4.2 量化对比（5090 单卡实测）")
-    d.small("准确率一律用项目一同一份 400 条测试集、同一评测脚本、贪心解码：FP16 的 81.5% 就是项目一 SFT+DPO(β=0.1) 的准确率，"
-            "量化后的掉点才和项目一对得上。显存峰值为 32 并发下权重 + 实际 KV 占用 + 激活的实测口径。")
-    d.table(["方案", "模型体积GB", "显存峰值MB", "单请求 tokens/s", "32 并发 tokens/s", "准确率(项目一测试集)", "相比 FP16"],
+    d.small("准确率一律用后训练模块同一份 400 条测试集、同一评测脚本、贪心解码：FP16 的 81.5% 就是后训练模块 SFT+DPO(β=0.1) 的准确率，"
+            "量化后的掉点才和后训练模块对得上。显存峰值为 32 并发下权重 + 实际 KV 占用 + 激活的实测口径。")
+    d.table(["方案", "模型体积GB", "显存峰值MB", "单请求 tokens/s", "32 并发 tokens/s", "准确率(后训练模块测试集)", "相比 FP16"],
             [_quant_row("FP16 原始", "fp16"), _quant_row("AWQ INT4", "awq_int4"),
              _quant_row("GPTQ INT4", "gptq_int4"), _quant_row("INT8 W8A8", "int8_w8a8")],
             widths=[1.2, 1, 1, 1.1, 1.2, 1.3, 2.4], font_size=7.6)

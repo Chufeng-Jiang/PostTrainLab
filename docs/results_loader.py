@@ -1,13 +1,13 @@
-"""读取三个项目 results/ 下的实测结果，供文档填表；缺失时返回占位符，避免任何“编造数字”。"""
+"""读取三个模块 results/ 下的实测结果，供文档填表；缺失时返回占位符，避免任何“编造数字”。"""
 from __future__ import annotations
 
 import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-P1 = os.path.join(ROOT, "project1_ecom_cs_sft_dpo")
-P2 = os.path.join(ROOT, "project2_fin_report_rag")
-P3 = os.path.join(ROOT, "project3_llm_serving")
+POST_TRAINING_DIR = os.path.join(ROOT, "post_training")
+RAG_DIR = os.path.join(ROOT, "rag")
+SERVING_DIR = os.path.join(ROOT, "serving")
 TODO = "【待实测】"
 
 
@@ -27,9 +27,9 @@ def num(x, nd=2):
     return TODO if x is None else f"{x:.{nd}f}"
 
 
-# ---------------- project 1
+# ---------------- post_training
 def p1_metrics(exp):
-    return load(os.path.join(P1, "results", f"metrics_{exp}.json"))
+    return load(os.path.join(POST_TRAINING_DIR, "results", f"metrics_{exp}.json"))
 
 
 def p1_overall(exp, key):
@@ -43,29 +43,29 @@ def p1_subset(exp, sub):
 
 
 def p1_train(exp):
-    return load(os.path.join(P1, "outputs", exp, "train_summary.json"))
+    return load(os.path.join(POST_TRAINING_DIR, "outputs", exp, "train_summary.json"))
 
 
 def p1_clean():
-    return load(os.path.join(P1, "data", "sft", "clean_stats.json")) or {}
+    return load(os.path.join(POST_TRAINING_DIR, "data", "sft", "clean_stats.json")) or {}
 
 
 def p1_build():
-    return load(os.path.join(P1, "data", "raw", "build_stats.json")) or {}
+    return load(os.path.join(POST_TRAINING_DIR, "data", "raw", "build_stats.json")) or {}
 
 
 def p1_badcase(exp):
-    return load(os.path.join(P1, "results", f"badcase_{exp}.json"))
+    return load(os.path.join(POST_TRAINING_DIR, "results", f"badcase_{exp}.json"))
 
 
-# ---------------- project 2
+# ---------------- rag
 def p2(name):
-    return load(os.path.join(P2, "results", name))
+    return load(os.path.join(RAG_DIR, "results", name))
 
 
-# ---------------- project 3
+# ---------------- serving
 def p3(name):
-    return load(os.path.join(P3, "results", name))
+    return load(os.path.join(SERVING_DIR, "results", name))
 
 
 def p3_row(name, concurrency):

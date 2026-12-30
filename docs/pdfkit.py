@@ -206,5 +206,5 @@ def build(doc: Doc, path: str, cover: List, header_text: str):
     toc.dotsMinLevel = 0
     story = list(cover) + [PageBreak(), Paragraph("目  录", ST["h0"]), toc] + doc.flow
     t = _Template(path, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm,
-                  bottomMargin=16 * mm, title="大模型算法岗三项目：项目文档", author="LLM Projects")
+                  bottomMargin=16 * mm, title="PostTrainLab · 大模型后训练与偏好对齐：项目文档", author="PostTrainLab")
     t.multiBuild(story, onFirstPage=lambda c, d: None, onLaterPages=on_page)

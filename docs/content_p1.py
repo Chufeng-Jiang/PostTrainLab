@@ -1,12 +1,12 @@
-"""项目一：电商客服 SFT + LoRA 消融 + DPO。"""
+"""后训练模块：电商客服 SFT + LoRA 消融 + DPO。"""
 import os
 
-from results_loader import (P1, TODO, load, num, p1_badcase, p1_build, p1_clean, p1_overall, p1_subset, p1_train,
+from results_loader import (POST_TRAINING_DIR, TODO, load, num, p1_badcase, p1_build, p1_clean, p1_overall, p1_subset, p1_train,
                             pct)
 
 
 def p1_pref(tag):
-    return load(os.path.join(P1, "data", "dpo", f"pref_stats_{tag}.json"))
+    return load(os.path.join(POST_TRAINING_DIR, "data", "dpo", f"pref_stats_{tag}.json"))
 
 
 def _v(exp, key, nd=1):
@@ -42,10 +42,10 @@ def content(d):
     m_dpo, _ = best_dpo()
     mini_ok = p1_overall(m_sft, "accuracy") is not None
 
-    d.part("项目一  电商客服问答 —— Qwen3-8B 的 SFT + LoRA 消融 + DPO 偏好对齐")
+    d.part("后训练模块  电商客服问答 —— Qwen3-8B 的 SFT + LoRA 消融 + DPO 偏好对齐")
     # ======================================================================= 一
-    d.h1("一、项目介绍")
-    d.h2("1.1 项目一句话简介")
+    d.h1("一、模块介绍")
+    d.h2("1.1 模块简介")
     d.box("针对电商平台日均 5000+ 客服咨询（退换货/物流/商品参数/售后投诉）中规则引擎只能自动解决约三成的问题，"
           "基于 Qwen3-8B 构建“数据清洗 → LoRA/QLoRA 微调 → 偏好数据构建 → DPO 对齐 → 分桶评测与 badcase 迭代”的完整后训练链路，"
           "让模型接住高频问题、少转人工、不复读、不说错政策。")
@@ -66,7 +66,7 @@ def content(d):
              ["偏好数据", "SFT 模型对每个 query 采样 3 个回答 → 规则打分 → 分差不足进人工标注队列；冷启动用规则扰动生成 5 类差回复", "scripts/04、05"],
              ["DPO", "TRL DPOTrainer；同一 SFT adapter 加载两份（policy 可训 / reference 冻结），无需合并、单卡可跑", "scripts/06"],
              ["评测", "留出问法测试集 400 条 + 4 个困难子集；准确率/自动解决率/满意度/复读率/转人工率；可选 LLM-as-judge", "scripts/07、src/ecs/metrics.py"],
-             ["分析", "8 类 badcase 自动分桶 + 两模型修复/退化/胜平负对比；合并 LoRA 给项目三部署", "scripts/08、09"]],
+             ["分析", "8 类 badcase 自动分桶 + 两模型修复/退化/胜平负对比；合并 LoRA 给推理部署模块部署", "scripts/08、09"]],
             widths=[1, 5, 1.6])
 
     d.h2("1.2 简历直接可用的项目描述（三种不同表述，已降重）")
@@ -122,8 +122,8 @@ def content(d):
                          "- 形成数据清洗报告、消融实验表、badcase 分桶报告，可一键复现"]),
         ("技术栈：", ["Python、PyTorch、Transformers、TRL、PEFT、LLaMA-Factory(对照)、DeepSpeed"])])
 
-    d.h2("1.3 面试直接可背的项目介绍（1-2 分钟）")
-    d.box(f"""我做的第一个项目是电商客服的大模型后训练。背景是电商客服每天 5000 多条咨询，主要是退换货、物流、商品参数和投诉，原来的规则引擎只能覆盖历史高频问法，我复现的规则基线在新问法测试集上自动解决率只有 {base_res}，剩下全转人工。
+    d.h2("1.3 面试直接可背的模块介绍（1-2 分钟）")
+    d.box(f"""我做的第一个模块是电商客服的大模型后训练。背景是电商客服每天 5000 多条咨询，主要是退换货、物流、商品参数和投诉，原来的规则引擎只能覆盖历史高频问法，我复现的规则基线在新问法测试集上自动解决率只有 {base_res}，剩下全转人工。
 我的目标是用 Qwen3-8B 把这部分接住。做法分四步：第一步是数据，我以业务 SOP 为唯一事实源，用模板扩写加公开对话拼出原始 {raw} 条数据，然后做了脱敏、短回复过滤、旧版政策冲突检测、精确去重和 MinHash 近重复，最后剩 {final} 条——这里我特别处理了“旧版政策混进训练集”的问题，因为它会让模型说出过期的退货天数。
 第二步是 SFT，用 TRL 加 PEFT 做 QLoRA，单卡 32G 能跑，我做了 rank、target_modules 和 QLoRA 对 LoRA 三组消融。有个和教程说法不一样的发现：在 0.6B 小模型、训练步数有限的设置下，rank 越大越好，r=4 到 64 自动解决率从 {_v('mini_sft_r4', 'auto_resolve_rate')} 涨到 {_v('mini_sft_r64', 'auto_resolve_rate')}，把 LoRA 加到所有线性层效果最好，说明小模型上容量是瓶颈；8B 上 rank 的边际收益明显变小，r=16 到 r=64 自动解决率只差 {_f(_pt('sft_qlora_r16', 'sft_qlora_r64'))} 个点，所以 8B 就选 r=16。
 第三步是 DPO，SFT 之后模型最大的问题是“能答却说请联系人工”和复读，所以我让 SFT 模型对每个问题采样 3 个回答，按规则打分、分差不够的进人工标注，构造偏好数据做 DPO。这里我踩过一个坑：一开始用规则造的“差回答”做 rejected，训练时奖励准确率接近 100%，但测试集反而大幅下降，模型回答流畅却开始编内容——偏好对太容易导致过优化。后来改成让 SFT 模型自己采样候选再打分成对、降学习率、并在 DPO loss 上叠加 SFT loss，才把效果拉回来。
@@ -216,20 +216,20 @@ Tech: PyTorch, Transformers, TRL, PEFT, bitsandbytes, DeepSpeed, vLLM""", title=
         ("复读机怎么解决的？", "定位：复读样本的回答句式在训练集中高度重复（模板化开头/结尾）。方案：近重复去重、开头结尾多样化、推理时 repetition_penalty=1.05；DPO 中把复读回答作为 rejected。用复读率指标验证。"),
         ("多轮“突然变卦”怎么处理？", "构造了 10% 多轮数据（退货→换货、查物流→改地址），history 进入 chat template；测试集用不同的变卦话术评估 multi_turn_change 子集。"),
         ("模型说错政策怎么办？上线怎么兜底？", "训练侧：政策冲突清洗 + DPO 把旧政策回答作为 rejected；系统侧：政策数字类问题可走 RAG 检索 SOP 原文、输出后做数字校验，校验失败转人工。"),
-        ("如果政策更新了怎么办？", "SOP 是唯一事实源：更新 sop.py 的政策数字 → 重新生成数据 → 增量 LoRA。更稳的做法是政策类答案交给检索（项目二的思路），模型只负责话术。"),
-        ("为什么不直接用 RAG 而要微调？", "客服的话术风格、流程化回答、何时转人工属于“行为”，微调更合适；具体政策和商品参数属于“知识”，适合检索。两者结合最好，这也是项目三把两个系统串起来的原因。"),
+        ("如果政策更新了怎么办？", "SOP 是唯一事实源：更新 sop.py 的政策数字 → 重新生成数据 → 增量 LoRA。更稳的做法是政策类答案交给检索（研报检索模块的思路），模型只负责话术。"),
+        ("为什么不直接用 RAG 而要微调？", "客服的话术风格、流程化回答、何时转人工属于“行为”，微调更合适；具体政策和商品参数属于“知识”，适合检索。两者结合最好，这也是推理部署模块把两个系统串起来的原因。"),
         ("和 LLaMA-Factory 有什么区别？", "LLaMA-Factory 用作对照（configs/ 提供了同参数配置，数据格式兼容 dataset_info.json）。训练脚本是基于 TRL 自写的，便于控制 completion-only、双 adapter DPO 和日志。"),
         ("多卡怎么训练？", "accelerate + DeepSpeed ZeRO-2（configs/accelerate_ds_zero2.yaml），切分优化器状态和梯度；"
                           "QLoRA 单卡足够，bf16 LoRA 8B 在 32GB 上也能单卡跑，换更大底座或多机时才上 ZeRO-2/ZeRO-3。"),
         ("训练显存怎么估？", "QLoRA：4bit 权重 ~5GB + LoRA 参数及优化器很小 + 激活（与 batch×seq_len 成正比，gradient checkpointing 大幅降低）。实测峰值显存记录在 train_summary.json。"),
-        ("如何上线？", "合并 LoRA（09_merge_lora.py）→ AWQ-INT4 量化 → vLLM 部署 → 网关做缓存/限流/降级（项目三）；用同一测试集验证量化掉点。"),
+        ("如何上线？", "合并 LoRA（09_merge_lora.py）→ AWQ-INT4 量化 → vLLM 部署 → 网关做缓存/限流/降级（推理部署模块）；用同一测试集验证量化掉点。"),
         ("如果再给你一个月，你会做什么？", "接真实线上日志做主动学习（低置信样本优先标注）；尝试 SimPO/KTO 等无需成对数据的对齐；把政策类回答改为“检索 + 生成”降低事实错误。"),
         ("这个项目最大的收获？", "评测口径决定一切：训练/测试问法不隔离时指标虚高；评测脚本要先用金标自测。其次是数据比参数重要：清洗掉旧政策数据带来的提升比调 rank 大。"),
     ]
     d.qa(qa)
 
     # ======================================================================= 三
-    d.h1("三、项目启动方法")
+    d.h1("三、模块启动方法")
     d.h2("3.1 环境")
     d.table(["项目", "要求"],
             [["硬件", "正式实验：单卡 RTX 5090 32GB（QLoRA，bf16 LoRA 亦可单卡）；无 GPU 可跑数据/评测/规则基线，Apple MPS 可跑 0.6B 小规模复现"],
@@ -237,7 +237,7 @@ Tech: PyTorch, Transformers, TRL, PEFT, bitsandbytes, DeepSpeed, vLLM""", title=
              ["模型", "Qwen/Qwen3-8B（国内：modelscope download --model Qwen/Qwen3-8B --local_dir models/Qwen3-8B）"]],
             widths=[1, 6])
     d.h2("3.2 一步步启动")
-    d.code("""cd project1_ecom_cs_sft_dpo
+    d.code("""cd post_training
 conda create -n ecs python=3.10 -y && conda activate ecs
 pip install -r requirements.txt
 export BASE_MODEL=models/Qwen3-8B          # 或 Qwen/Qwen3-8B（HF_ENDPOINT=https://hf-mirror.com）
@@ -263,7 +263,7 @@ bash scripts/run_all.sh dpo                                        # β 与噪�
 # W4 分析与交付
 python scripts/08_badcase_analysis.py --pred results/preds_dpo_beta0.1.jsonl --compare results/preds_sft_qlora_r16.jsonl
 python scripts/10_summarize.py                                     # 生成 results/SUMMARY.md
-python scripts/09_merge_lora.py --adapter outputs/dpo_beta0.1 --out ../project3_llm_serving/models/qwen3-8b-cs-sft-dpo
+python scripts/09_merge_lora.py --adapter outputs/dpo_beta0.1 --out ../serving/models/qwen3-8b-cs-sft-dpo
 
 # 无 NVIDIA GPU：Qwen3-0.6B 小规模复现（Apple MPS / CPU）
 PATH=$CONDA_PREFIX/bin:$PATH MINI_MODEL=models/Qwen3-0.6B bash scripts/run_mini_mps.sh""")
@@ -279,7 +279,7 @@ PATH=$CONDA_PREFIX/bin:$PATH MINI_MODEL=models/Qwen3-0.6B bash scripts/run_mini_
             widths=[2, 4])
 
     # ======================================================================= 四
-    d.h1("四、项目实验数据")
+    d.h1("四、模块实验数据")
     d.h2("4.1 数据构建与清洗（本机实测）")
     noise = b.get("raw_noise", {})
     d.table(["阶段", "样本数", "被过滤", "说明"],
